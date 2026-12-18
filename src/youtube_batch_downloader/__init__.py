@@ -1,6 +1,6 @@
 """Download multiple YouTube videos or playlists in any supported format."""
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 
 from .core import PRESETS, DownloadOptions, build_ydl_opts, collect_urls
 

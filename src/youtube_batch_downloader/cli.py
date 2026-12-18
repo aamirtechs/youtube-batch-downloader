@@ -155,6 +155,31 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--verbose", action="store_true", help="Verbose yt-dlp output")
     parser.add_argument("--quiet", action="store_true", help="Suppress progress output")
     parser.add_argument("--gui", action="store_true", help="Open the simple desktop window")
+    parser.add_argument(
+        "--fast",
+        action="store_true",
+        help="Fast mode: 16 parallel fragments, 3 videos at once for batches, "
+        "and aria2c with 16 connections when it is installed",
+    )
+    parser.add_argument(
+        "--jobs",
+        type=int,
+        default=1,
+        help="Download this many separate URLs in parallel (default: 1, fast mode uses 3)",
+    )
+    parser.add_argument(
+        "--external-downloader",
+        metavar="NAME",
+        help="External downloader for yt-dlp, for example aria2c",
+    )
+    parser.add_argument(
+        "--serve",
+        action="store_true",
+        help="Run the local companion server for the browser extension",
+    )
+    parser.add_argument(
+        "--port", type=int, default=8765, help="Companion server port (default: 8765)"
+    )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     return parser
 
@@ -191,6 +216,9 @@ def options_from_args(args: argparse.Namespace) -> DownloadOptions:
         quiet=args.quiet,
         fail_fast=args.fail_fast,
         output_template=args.output_template,
+        jobs=args.jobs,
+        fast=args.fast,
+        external_downloader=args.external_downloader,
     )
 
 
@@ -203,12 +231,17 @@ def main(argv: list[str] | None = None) -> int:
 
         return run_gui()
 
+    if args.serve:
+        from .server import serve
+
+        return serve(port=args.port, output_dir=args.output_dir)
+
     try:
         options = options_from_args(args)
     except FileNotFoundError as exc:
         parser.error(f"Batch file not found: {exc.filename}")
     if not options.urls:
-        parser.error("Give at least one URL, a --batch-file, or use --gui.")
+        parser.error("Give at least one URL, a --batch-file, --gui, or --serve.")
 
     if options.preset == "all-formats" and not options.format_selector:
         print(

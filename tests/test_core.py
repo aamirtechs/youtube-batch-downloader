@@ -164,3 +164,56 @@ class FormatTableTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SpeedAndServerTests(unittest.TestCase):
+    def test_fast_mode_options(self):
+        opts = build_ydl_opts(
+            DownloadOptions(preset="mp4-1080", fast=True, external_downloader="aria2c")
+        )
+        self.assertEqual(opts["concurrent_fragment_downloads"], 16)
+        self.assertEqual(opts["http_chunk_size"], 10 * 1024 * 1024)
+        self.assertEqual(opts["external_downloader"], "aria2c")
+        self.assertIn("-x", opts["external_downloader_args"]["aria2c"])
+        # MP4 presets prefer H.264 plus AAC for a fast remux.
+        self.assertIn("vcodec^=avc1", opts["format"])
+        self.assertIn("height<=1080", opts["format"])
+
+    def test_server_payload_validation(self):
+        from youtube_batch_downloader.server import validate_payload
+
+        options = validate_payload(
+            {
+                "urls": ["https://www.youtube.com/watch?v=abc123"],
+                "preset": "mp3",
+                "jobs": 5,
+            }
+        )
+        self.assertEqual(options.preset, "mp3")
+        self.assertEqual(options.jobs, 5)
+        self.assertTrue(options.fast)
+        with self.assertRaises(ValueError):
+            validate_payload({"urls": ["not a url"]})
+        with self.assertRaises(ValueError):
+            validate_payload(
+                {"urls": ["https://example.com/v"], "preset": "nope"}
+            )
+        with self.assertRaises(ValueError):
+            validate_payload({"urls": []})
+
+    def test_extension_files_are_valid(self):
+        import json
+
+        root = Path(__file__).resolve().parents[1] / "extension"
+        manifest = json.loads((root / "manifest.json").read_text())
+        self.assertEqual(manifest["manifest_version"], 3)
+        content = (root / "content.js").read_text()
+        for marker in (
+            "ytd-playlist-video-renderer",
+            "Download all in playlist",
+            "Download this video",
+            "MutationObserver",
+        ):
+            self.assertIn(marker, content)
+        background = (root / "background.js").read_text()
+        self.assertIn("127.0.0.1:8765", background)

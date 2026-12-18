@@ -8,6 +8,9 @@ yt_dlp is imported lazily only when a real download or format listing runs.
 from __future__ import annotations
 
 import re
+import shutil
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Iterable, Optional
@@ -27,12 +30,21 @@ def _video_selector(height: Optional[int] = None) -> str:
     return "bv*+ba/b"
 
 
+def _mp4_selector(height: Optional[int] = None) -> str:
+    """Prefer H.264 video plus AAC audio: merging is then a fast remux."""
+    cap = f"[height<={height}]" if height else ""
+    return (
+        f"bv*[ext=mp4][vcodec^=avc1]{cap}+ba[ext=m4a]"
+        f"/bv*{cap}+ba/b{cap}/b"
+    )
+
+
 def _build_presets() -> dict[str, dict[str, Any]]:
     presets: dict[str, dict[str, Any]] = {
         # Best available quality in an MKV container (any codec).
         "best": {"format": _video_selector(), "merge_output_format": "mkv"},
         # Best available quality forced into MP4 (most compatible).
-        "mp4-best": {"format": _video_selector(), "merge_output_format": "mp4"},
+        "mp4-best": {"format": _mp4_selector(), "merge_output_format": "mp4"},
         "mkv-best": {"format": _video_selector(), "merge_output_format": "mkv"},
         "webm-best": {
             "format": "bv*[ext=webm]+ba[ext=webm]/bv*+ba/b",
@@ -47,7 +59,7 @@ def _build_presets() -> dict[str, dict[str, Any]]:
     }
     for height in HEIGHTS:
         presets[f"mp4-{height}"] = {
-            "format": _video_selector(height),
+            "format": _mp4_selector(height),
             "merge_output_format": "mp4",
         }
         presets[f"mkv-{height}"] = {
@@ -93,7 +105,7 @@ class DownloadOptions:
     embed_chapters: bool = False
     write_info_json: bool = False
     archive: bool = True
-    concurrent_fragments: int = 4
+    concurrent_fragments: int = 8
     rate_limit: Optional[str] = None
     retries: int = 10
     fragment_retries: int = 10
@@ -105,6 +117,9 @@ class DownloadOptions:
     quiet: bool = False
     fail_fast: bool = False
     output_template: Optional[str] = None
+    jobs: int = 1
+    fast: bool = False
+    external_downloader: Optional[str] = None
 
 
 def parse_rate_limit(value: Optional[str]) -> Optional[int]:
@@ -183,7 +198,9 @@ def build_ydl_opts(options: DownloadOptions) -> dict[str, Any]:
         "continuedl": True,
         "windowsfilenames": True,
         "trim_file_name": 180,
-        "concurrent_fragment_downloads": max(1, options.concurrent_fragments),
+        "concurrent_fragment_downloads": max(
+            1, 16 if options.fast else options.concurrent_fragments
+        ),
         "retries": options.retries,
         "fragment_retries": options.fragment_retries,
         "simulate": options.simulate,
@@ -225,6 +242,19 @@ def build_ydl_opts(options: DownloadOptions) -> dict[str, Any]:
         opts["cookiefile"] = options.cookies_file
     if options.proxy:
         opts["proxy"] = options.proxy
+    if options.fast:
+        # Larger HTTP chunks mean fewer round trips on fast connections.
+        opts["http_chunk_size"] = 10 * 1024 * 1024
+    downloader = options.external_downloader
+    if downloader is None and options.fast and shutil.which("aria2c"):
+        downloader = "aria2c"
+    if downloader:
+        opts["external_downloader"] = downloader
+        if downloader == "aria2c":
+            # 16 connections per file, split into 1 MiB pieces.
+            opts["external_downloader_args"] = {
+                "aria2c": ["-x", "16", "-s", "16", "-k", "1M"]
+            }
     return opts
 
 
@@ -238,12 +268,78 @@ def _import_yt_dlp():
     return yt_dlp
 
 
-def download(options: DownloadOptions, progress_hook=None) -> int:
-    """Download every URL (videos and playlists). Returns yt-dlp exit code."""
-    if not options.urls:
-        raise ValueError("No URLs given. Pass URLs or use --batch-file.")
+def _download_one(options: DownloadOptions, progress_hook=None) -> int:
     yt_dlp = _import_yt_dlp()
     opts = build_ydl_opts(options)
+    if progress_hook is not None:
+        opts["progress_hooks"] = [progress_hook]
+    Path(options.output_dir).mkdir(parents=True, exist_ok=True)
+    with yt_dlp.YoutubeDL(opts) as ydl:
+        return ydl.download(options.urls)
+
+
+def download(options: DownloadOptions, progress_hook=None) -> int:
+    """Download every URL (videos and playlists). Returns yt-dlp exit code.
+
+    With jobs above 1, separate URLs download in parallel. That is how a
+    playlist sent by the browser extension (one URL per video) downloads
+    several videos at once instead of one after another.
+    """
+    if not options.urls:
+        raise ValueError("No URLs given. Pass URLs or use --batch-file.")
+    jobs = max(1, options.jobs)
+    if options.fast and jobs == 1 and len(options.urls) > 1:
+        jobs = 3
+    if jobs == 1 or len(options.urls) == 1:
+        return _download_one(options, progress_hook)
+
+    def run(index_url):
+        index, url = index_url
+        # A shared archive file would race between workers, so each worker
+        # gets its own and they are merged back afterwards.
+        worker = replace(options, urls=[url], jobs=1)
+        if worker.archive:
+            worker = replace(
+                worker,
+                output_template=worker.output_template,
+            )
+            archive_dir = Path(worker.output_dir)
+            archive_dir.mkdir(parents=True, exist_ok=True)
+            worker_archive = archive_dir / f".download-archive-{index}.txt"
+            main_archive = archive_dir / ".download-archive.txt"
+            if main_archive.exists():
+                worker_archive.write_text(
+                    main_archive.read_text(encoding="utf-8"), encoding="utf-8"
+                )
+            code = _download_with_archive(worker, worker_archive, progress_hook)
+            return code, worker_archive
+        return _download_one(worker, progress_hook), None
+
+    codes = []
+    archives = []
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        for code, archive in pool.map(run, enumerate(options.urls)):
+            codes.append(code)
+            if archive is not None:
+                archives.append(archive)
+    if archives:
+        main_archive = Path(options.output_dir) / ".download-archive.txt"
+        seen = []
+        for archive in archives:
+            if archive.exists():
+                for line in archive.read_text(encoding="utf-8").splitlines():
+                    if line and line not in seen:
+                        seen.append(line)
+                archive.unlink()
+        if seen:
+            main_archive.write_text("\n".join(seen) + "\n", encoding="utf-8")
+    return 0 if all(code == 0 for code in codes) else 1
+
+
+def _download_with_archive(options, archive_path, progress_hook=None) -> int:
+    yt_dlp = _import_yt_dlp()
+    opts = build_ydl_opts(options)
+    opts["download_archive"] = str(archive_path)
     if progress_hook is not None:
         opts["progress_hooks"] = [progress_hook]
     Path(options.output_dir).mkdir(parents=True, exist_ok=True)

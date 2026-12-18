@@ -43,6 +43,10 @@ legal risk. Running locally avoids both.
   archive skips videos you already have when you rerun a playlist
 - One bad URL does not stop the batch
 - Simple desktop window with `--gui` for people who prefer clicking
+- Browser extension with a Download button on every video, playlist
+  item and list entry, plus Download all on playlist pages
+- Fast mode: parallel fragments, several videos at once, and aria2c
+  with 16 connections when it is installed
 - Works for other sites yt-dlp supports too, not only YouTube
 
 ## Install
@@ -98,6 +102,12 @@ youtube-batch-downloader "VIDEO_URL" -f "137+140"
 
 # Desktop window
 youtube-batch-downloader --gui
+
+# Fast: 16 parallel fragments, 3 videos at once, aria2c if installed
+youtube-batch-downloader "PLAYLIST_URL" --preset mp4-1080 --fast
+
+# Companion server for the browser extension
+youtube-batch-downloader --serve
 ```
 
 Files land in `downloads/` by default. Playlist videos go into a folder
@@ -108,6 +118,40 @@ fresh download.
 Run `youtube-batch-downloader --help` for every option, including rate
 limiting, proxies, and using cookies from your own browser for videos
 only your account can see.
+
+## Browser extension
+
+The `extension/` folder contains a free Chrome and Edge extension that
+adds a **Download** button to the video you are watching, to every
+playlist item (with **Download all in playlist**), and to every video
+in home, search and channel lists. Choose the format once in the
+popup, then one click per video.
+
+An extension cannot run yt-dlp or ffmpeg itself, so it sends links to
+the companion app on your own computer:
+
+```bash
+youtube-batch-downloader --serve
+```
+
+Then load the `extension` folder as an unpacked extension from
+`chrome://extensions` with Developer mode on. Full steps are in
+[extension/README.md](extension/README.md). If the companion is not
+running, the extension opens the command builder page with your links
+already filled in.
+
+## Faster downloads
+
+- `--fast` turns on 16 parallel fragments per video, downloads 3
+  separate URLs at once, uses larger HTTP chunks, and switches to
+  aria2c with 16 connections when aria2c is installed.
+- `--jobs 5` downloads 5 separate URLs in parallel. The extension
+  sends playlist videos as separate URLs, so Download all uses this.
+- MP4 presets prefer H.264 video with AAC audio, so merging is a fast
+  remux instead of a slow re-encode.
+- Install aria2 for the biggest gain on large files:
+  `winget install aria2` on Windows, `brew install aria2` on macOS,
+  or `sudo apt install aria2` on Ubuntu.
 
 ## Notes on formats
 

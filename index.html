@@ -131,6 +131,7 @@
         </div>
       </div>
       <div class="checks">
+        <label><input type="checkbox" id="fast" checked> Fast mode (parallel)</label>
         <label><input type="checkbox" id="thumb"> Embed thumbnail</label>
         <label><input type="checkbox" id="meta"> Embed metadata</label>
         <label><input type="checkbox" id="listonly"> Only list available formats</label>
@@ -143,6 +144,13 @@
       </div>
       <p class="note">New here? Install once with the steps below, then paste the command into your terminal.</p>
     </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Prefer a Download button on YouTube itself?</h2>
+    <p class="lead">The free browser extension adds a Download button to the video you are watching, to every playlist item with a Download all button, and to every video in home, search and channel lists. Pick your format once in the popup, then one click per video. It talks only to the companion app on your own computer (<code>youtube-batch-downloader --serve</code>), which downloads several videos in parallel. Load the <code>extension</code> folder from the repository as an unpacked extension to try it.</p>
   </div>
 </section>
 
@@ -181,7 +189,7 @@
 
 <script>
 (function () {
-  var fields = ["urls", "preset", "items", "outdir", "subs", "thumb", "meta", "listonly"];
+  var fields = ["urls", "preset", "items", "outdir", "subs", "fast", "thumb", "meta", "listonly"];
   function quote(value) {
     return '"' + value.replace(/"/g, '\\"') + '"';
   }
@@ -199,6 +207,7 @@
       parts.push("--list-formats");
     } else {
       parts.push("--preset", document.getElementById("preset").value);
+      if (document.getElementById("fast").checked) parts.push("--fast");
       var outdir = document.getElementById("outdir").value.trim();
       if (outdir && outdir !== "downloads") parts.push("-o", quote(outdir));
       var subs = document.getElementById("subs").value.trim();
@@ -239,6 +248,10 @@
     link.click();
     URL.revokeObjectURL(link.href);
   });
+  // Prefill when the browser extension sends links here.
+  var params = new URLSearchParams(location.search);
+  if (params.get("urls")) document.getElementById("urls").value = params.get("urls");
+  if (params.get("preset")) document.getElementById("preset").value = params.get("preset");
   build();
 })();
 </script>
