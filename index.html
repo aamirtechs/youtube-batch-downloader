@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YouTube Batch Downloader: multiple videos and playlists, every format, free</title>
+<meta name="description" content="Download multiple YouTube videos or whole playlists as MP4, MKV, WebM, MP3, FLAC and more. Free open source Python tool built on yt-dlp and ffmpeg.">
+<style>
+  :root{--bg:#0f0f12;--panel:#1a1a20;--panel2:#22222b;--text:#f4f4f6;--muted:#a7a7b3;--accent:#ff3b30;--accent2:#ff6b5e;--ok:#34c759;--border:#2e2e38}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.55}
+  a{color:var(--accent2)}
+  .wrap{max-width:980px;margin:0 auto;padding:0 20px}
+  header{padding:64px 0 40px;text-align:center;background:radial-gradient(700px 320px at 50% -60px,rgba(255,59,48,.28),transparent 70%)}
+  .badge{display:inline-block;padding:4px 12px;border:1px solid var(--border);border-radius:999px;color:var(--muted);font-size:13px;margin-bottom:18px}
+  h1{font-size:clamp(32px,6vw,54px);margin:0 0 14px;line-height:1.12}
+  h1 .red{color:var(--accent)}
+  .sub{color:var(--muted);font-size:18px;max-width:720px;margin:0 auto 26px}
+  .cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+  .btn{display:inline-block;padding:12px 22px;border-radius:10px;border:1px solid var(--border);background:var(--panel2);color:var(--text);text-decoration:none;font-weight:600;cursor:pointer;font-size:15px}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn:hover{filter:brightness(1.12)}
+  section{padding:34px 0}
+  h2{font-size:26px;margin:0 0 8px}
+  .lead{color:var(--muted);margin:0 0 20px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:18px}
+  .card h3{margin:0 0 6px;font-size:16px}
+  .card p{margin:0;color:var(--muted);font-size:14px}
+  .builder{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:22px}
+  label{display:block;font-weight:600;font-size:14px;margin:16px 0 6px}
+  label:first-child{margin-top:0}
+  textarea,select,input[type=text]{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:15px;font-family:inherit}
+  textarea{min-height:96px;resize:vertical}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.row{grid-template-columns:1fr}}
+  .checks{display:flex;gap:20px;flex-wrap:wrap;margin-top:16px}
+  .checks label{display:flex;gap:8px;align-items:center;margin:0;font-weight:500}
+  pre{background:#0a0a0d;border:1px solid var(--border);border-radius:12px;padding:16px;overflow-x:auto;font-size:14px;white-space:pre-wrap;word-break:break-all;margin:18px 0 12px}
+  .note{color:var(--muted);font-size:14px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--border)}
+  th{color:var(--muted);font-weight:600}
+  code{background:var(--panel2);padding:1px 6px;border-radius:6px;font-size:13px}
+  .steps{counter-reset:step;padding:0;list-style:none}
+  .steps li{counter-increment:step;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:14px 16px 14px 56px;position:relative;margin-bottom:10px}
+  .steps li::before{content:counter(step);position:absolute;left:16px;top:14px;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:14px}
+  footer{padding:36px 0 48px;color:var(--muted);font-size:14px;text-align:center;border-top:1px solid var(--border)}
+  .copied{color:var(--ok);font-weight:600}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="badge">Free and open source · No server · No API key</div>
+    <h1>Download whole playlists.<br><span class="red">Every format.</span> Zero cost.</h1>
+    <p class="sub">Multiple YouTube videos or entire playlists as MP4, MKV, WebM, MP3, FLAC and more, in a free Python tool built on yt-dlp and ffmpeg. It runs on your own computer, so there is nothing to pay for and no shady download site in between.</p>
+    <div class="cta">
+      <a class="btn primary" href="https://github.com/aamirtechs/youtube-batch-downloader">Get it on GitHub</a>
+      <a class="btn" href="#builder">Build my command</a>
+    </div>
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <div class="grid">
+      <div class="card"><h3>Batch everything</h3><p>Many video URLs at once, a whole playlist, selected playlist items, or a text file of URLs.</p></div>
+      <div class="card"><h3>Every supported format</h3><p>MP4, MKV and WebM from 144p to 4K, video-only, plus MP3, M4A, AAC, Opus, Vorbis, FLAC, ALAC and WAV audio.</p></div>
+      <div class="card"><h3>Resume friendly</h3><p>Interrupted downloads continue where they stopped, and rerunning a playlist skips videos you already have.</p></div>
+      <div class="card"><h3>Subtitles and cover art</h3><p>Download subtitles including auto-generated ones, and embed thumbnails, metadata and chapters.</p></div>
+      <div class="card"><h3>CLI and desktop window</h3><p>Script it from the terminal, or open the simple GUI with one flag and paste your links.</p></div>
+      <div class="card"><h3>Private by design</h3><p>Downloads go straight from YouTube to your disk. No middleman server ever sees your links or files.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="builder">
+  <div class="wrap">
+    <h2>Build your download command</h2>
+    <p class="lead">Paste your links, pick a format, and copy the ready-made command. This page runs entirely in your browser and never sends your links anywhere.</p>
+    <div class="builder">
+      <label for="urls">Video or playlist URLs, one per line</label>
+      <textarea id="urls" placeholder="https://www.youtube.com/playlist?list=YOUR_PLAYLIST_ID"></textarea>
+      <div class="row">
+        <div>
+          <label for="preset">Format</label>
+          <select id="preset">
+            <optgroup label="Video">
+              <option value="mp4-1080" selected>MP4 1080p (recommended)</option>
+              <option value="best">Best quality, MKV</option>
+              <option value="mp4-best">Best quality, MP4</option>
+              <option value="mp4-2160">MP4 2160p (4K)</option>
+              <option value="mp4-1440">MP4 1440p</option>
+              <option value="mp4-720">MP4 720p</option>
+              <option value="mp4-480">MP4 480p</option>
+              <option value="mp4-360">MP4 360p</option>
+              <option value="mkv-1080">MKV 1080p</option>
+              <option value="webm-1080">WebM 1080p</option>
+              <option value="video-only">Video only, no audio</option>
+            </optgroup>
+            <optgroup label="Audio">
+              <option value="mp3">MP3</option>
+              <option value="m4a">M4A</option>
+              <option value="aac">AAC</option>
+              <option value="opus">Opus</option>
+              <option value="vorbis">Vorbis</option>
+              <option value="flac">FLAC (lossless)</option>
+              <option value="alac">ALAC (lossless)</option>
+              <option value="wav">WAV</option>
+              <option value="audio-best">Original audio, no conversion</option>
+            </optgroup>
+            <optgroup label="Advanced">
+              <option value="all-formats">Every format the source offers (huge)</option>
+            </optgroup>
+          </select>
+        </div>
+        <div>
+          <label for="items">Playlist items (optional, for example 1-5,8)</label>
+          <input type="text" id="items" placeholder="All items">
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label for="outdir">Save to folder</label>
+          <input type="text" id="outdir" value="downloads">
+        </div>
+        <div>
+          <label for="subs">Subtitle languages (optional, for example en,ur)</label>
+          <input type="text" id="subs" placeholder="None">
+        </div>
+      </div>
+      <div class="checks">
+        <label><input type="checkbox" id="thumb"> Embed thumbnail</label>
+        <label><input type="checkbox" id="meta"> Embed metadata</label>
+        <label><input type="checkbox" id="listonly"> Only list available formats</label>
+      </div>
+      <pre id="command"></pre>
+      <div class="cta" style="justify-content:flex-start">
+        <button class="btn primary" id="copy" type="button">Copy command</button>
+        <button class="btn" id="batch" type="button">Download urls.txt</button>
+        <span id="copied" class="copied"></span>
+      </div>
+      <p class="note">New here? Install once with the steps below, then paste the command into your terminal.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Install in two minutes</h2>
+    <p class="lead">You need Python 3.10 or newer and ffmpeg, both free.</p>
+    <ol class="steps">
+      <li>Install ffmpeg: <code>winget install ffmpeg</code> on Windows, <code>brew install ffmpeg</code> on macOS, or <code>sudo apt install ffmpeg</code> on Ubuntu.</li>
+      <li>Clone the repo: <code>git clone https://github.com/aamirtechs/youtube-batch-downloader.git</code></li>
+      <li>Install the one dependency: <code>pip install -r requirements.txt</code>, then <code>pip install .</code> for the <code>youtube-batch-downloader</code> command.</li>
+      <li>Run your command from the builder above, or open the desktop window with <code>youtube-batch-downloader --gui</code>.</li>
+    </ol>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Why this page cannot download for you</h2>
+    <p class="lead">GitHub Pages only serves static files. There is no server behind this page, which is exactly why it is free and private. The actual downloading happens on your computer with yt-dlp and ffmpeg, at full speed, with no upload limits, queues, or ads. Sites that offer to download in your browser run a paid server in the middle and see everything you fetch.</p>
+    <table>
+      <tr><th>Piece</th><th>Cost</th></tr>
+      <tr><td>This page and the public repository</td><td>Free</td></tr>
+      <tr><td>Python, yt-dlp and ffmpeg</td><td>Free, open source</td></tr>
+      <tr><td>Hosting, bandwidth, API keys</td><td>None needed</td></tr>
+    </table>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p>MIT licensed. Built by <a href="https://github.com/aamirtechs">Amir Hussain</a>.</p>
+    <p>Only download content you own, have permission to download, or that is in the public domain. Respect YouTube's Terms of Service and the rights of creators.</p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var fields = ["urls", "preset", "items", "outdir", "subs", "thumb", "meta", "listonly"];
+  function quote(value) {
+    return '"' + value.replace(/"/g, '\\"') + '"';
+  }
+  function build() {
+    var urls = document.getElementById("urls").value.split(/\n/)
+      .map(function (line) { return line.trim(); })
+      .filter(function (line) { return line && line.charAt(0) !== "#"; });
+    var parts = ["youtube-batch-downloader"];
+    if (urls.length) {
+      urls.forEach(function (url) { parts.push(quote(url)); });
+    } else {
+      parts.push(quote("PASTE_YOUR_URL_HERE"));
+    }
+    if (document.getElementById("listonly").checked) {
+      parts.push("--list-formats");
+    } else {
+      parts.push("--preset", document.getElementById("preset").value);
+      var outdir = document.getElementById("outdir").value.trim();
+      if (outdir && outdir !== "downloads") parts.push("-o", quote(outdir));
+      var subs = document.getElementById("subs").value.trim();
+      if (subs) parts.push("--subtitles", subs);
+      if (document.getElementById("thumb").checked) parts.push("--embed-thumbnail");
+      if (document.getElementById("meta").checked) parts.push("--embed-metadata");
+    }
+    var items = document.getElementById("items").value.trim();
+    if (items) parts.push("--playlist-items", items);
+    document.getElementById("command").textContent = parts.join(" ");
+    document.getElementById("copied").textContent = "";
+  }
+  fields.forEach(function (id) {
+    document.getElementById(id).addEventListener("input", build);
+    document.getElementById(id).addEventListener("change", build);
+  });
+  document.getElementById("copy").addEventListener("click", function () {
+    var text = document.getElementById("command").textContent;
+    function done() { document.getElementById("copied").textContent = "Copied."; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, done);
+    } else {
+      var area = document.createElement("textarea");
+      area.value = text;
+      document.body.appendChild(area);
+      area.select();
+      document.execCommand("copy");
+      document.body.removeChild(area);
+      done();
+    }
+  });
+  document.getElementById("batch").addEventListener("click", function () {
+    var urls = document.getElementById("urls").value.trim();
+    var blob = new Blob([(urls || "# Paste one URL per line") + "\n"], { type: "text/plain" });
+    var link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "urls.txt";
+    link.click();
+    URL.revokeObjectURL(link.href);
+  });
+  build();
+})();
+</script>
+</body>
+</html>
